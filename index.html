@@ -107,7 +107,59 @@
     .nav-btn.orange { background: var(--orange); }
     .nav-btn.purple { background: #6b5bd2; }
     .nav-btn.slate { background: #5a6a80; }
+    .nav-btn.teal { background: #14938b; }
     .nav-btn.active { outline: 2.5px solid #1c2430; outline-offset: 1px; }
+
+    /* Study scope filter pills */
+    .study-scope-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e6ebf2;
+    }
+    .scope-pill {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .scope-pill:hover { border-color: #14938b; }
+    .scope-pill.active {
+      background: #14938b;
+      border-color: #0e766f;
+      color: #fff;
+    }
+    .study-nav-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .study-nav-row .next-bar {
+      margin-top: 0;
+      flex: 1;
+    }
+    .prev-bar {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 16px;
+      cursor: pointer;
+    }
+    .prev-bar:hover:not(:disabled) { background: var(--blue-bg); border-color: var(--blue); }
+    .prev-bar:disabled { opacity: 0.4; cursor: not-allowed; }
+    .num-cell.viewed { background: #e6f4f3; border-color: #82cbc6; color: #0e635d; }
+    .opt-card.study-locked { cursor: default; }
+    .opt-card.study-locked:hover { border-color: #cbd5e1; background: #fff; }
+    .opt-card.correct.study-locked:hover { border-color: var(--green-dark); background: var(--green-bg); }
 
     .badge-num {
       background: rgba(255, 255, 255, 0.92);
@@ -809,6 +861,7 @@
       const nav = document.getElementById("nav-row");
       const activeHome = view === "home" ? "active" : "";
       const activeMar = view === "quiz" && session && session.mode === "marathon" ? "active" : "";
+      const activeStudy = view === "quiz" && session && session.mode === "study" ? "active" : "";
       const activeExam = view === "quiz" && session && session.mode === "exam" ? "active" : "";
       const activeMist = view === "quiz" && session && session.mode === "mistakes" ? "active" : "";
       const activeFav = view === "quiz" && session && session.mode === "favorites" ? "active" : "";
@@ -816,6 +869,7 @@
       nav.innerHTML = `
         <button class="brand ${activeHome}" type="button" onclick="goHome()"><span class="dot"></span>НГ</button>
         <button class="nav-btn blue ${activeHome}" type="button" onclick="goHome()">Билеты</button>
+        <button class="nav-btn teal ${activeStudy}" type="button" onclick="startStudy('all')">Учить</button>
         <button class="nav-btn purple ${activeMar}" type="button" onclick="startMarathon(false)">Марафон</button>
         <button class="nav-btn green ${activeExam}" type="button" onclick="startExam()">Экзамен</button>
         <button class="nav-btn orange ${activeMist}" type="button" onclick="startMistakes()">Ошибки <span class="badge-num">${store.mistakes.length}</span></button>
@@ -894,6 +948,36 @@
         };
         saveStore();
       }
+    }
+
+    function startStudy(scope = "all") {
+      let ids = ALL_IDS.slice();
+      let title = "Режим «Учить» (все 148)";
+      let shortTitle = "Учить · Все";
+      if (scope !== "all") {
+        const v = DATA.variants.find(x => x.id === scope);
+        if (v) {
+          ids = v.questions.slice();
+          title = `Учить · ${v.label}`;
+          shortTitle = `Учить · ${v.short}`;
+        }
+      }
+      session = {
+        mode: "study",
+        studyScope: scope,
+        title,
+        shortTitle,
+        ticketId: scope !== "all" ? scope : null,
+        ids,
+        index: 0,
+        answers: {},
+        viewed: { 0: true },
+        currentOrder: null,
+      };
+      syncCurrentOrder();
+      view = "quiz";
+      render();
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
 
     function startExam() {
@@ -997,6 +1081,10 @@
     function jumpTo(i) {
       if (!session || i < 0 || i >= session.ids.length) return;
       session.index = i;
+      if (session.mode === "study") {
+        session.viewed = session.viewed || {};
+        session.viewed[i] = true;
+      }
       syncCurrentOrder();
       persistMarathon();
       view = "quiz";
@@ -1005,7 +1093,7 @@
     }
 
     function selectOption(origNum) {
-      if (!session || session.answers[session.index]) return;
+      if (!session || session.mode === "study" || session.answers[session.index]) return;
       const qid = session.ids[session.index];
       const q = DATA.questions[qid];
       const chosen = q.options.find(o => o.orig === origNum);
@@ -1116,9 +1204,10 @@
               </div>
             </div>
             <div class="mode-card">
-              <h3>Экзамен и повторение</h3>
-              <div class="sub">15 случайных вопросов, отработка ошибок и избранные чертежи.</div>
+              <h3>Учить и повторять</h3>
+              <div class="sub">Листалка с уже открытым верным ответом, экзамен на 15 вопросов и разбор ошибок.</div>
               <div class="btn-row">
+                <button class="action-btn" style="background:#14938b;" type="button" onclick="startStudy('all')">Учить (с ответами)</button>
                 <button class="action-btn green" type="button" onclick="startExam()">Экзамен</button>
                 <button class="action-btn orange" type="button" onclick="startMistakes()">Ошибки (${store.mistakes.length})</button>
                 <button class="action-btn ghost" type="button" onclick="startFavorites()">★ ${store.favorites.length}</button>
@@ -1136,13 +1225,15 @@
     }
 
     function renderQuiz() {
+      const isStudy = session.mode === "study";
       const qid = session.ids[session.index];
       const q = DATA.questions[qid];
       const ans = session.answers[session.index];
       const order = session.currentOrder;
       const isFav = store.favorites.includes(qid);
-      const answeredCount = Object.keys(session.answers).length;
+      const answeredCount = isStudy ? Object.keys(session.viewed || {}).length : Object.keys(session.answers).length;
       const isImageOptions = q.options.some(o => o.images && o.images.length > 0);
+      const showSolution = isStudy || !!ans;
 
       const qImgsHtml = q.images.length
         ? `<div class="q-image-wrap">${q.images.map(src => `<img src="${src}" alt="Чертёж к вопросу" onclick="openLightbox('${src}', event)" />`).join("")}</div>`
@@ -1152,16 +1243,16 @@
         const opt = q.options.find(o => o.orig === origNum);
         const displayNum = displayIdx + 1;
         let cls = "";
-        if (ans) {
+        if (showSolution) {
           if (opt.correct) cls = "correct";
-          else if (ans.selectedOrig === origNum) cls = "wrong";
+          else if (ans && ans.selectedOrig === origNum) cls = "wrong";
           else cls = "dimmed";
-          cls += " locked";
+          cls += isStudy ? " locked study-locked" : " locked";
         }
         if (isImageOptions) {
           const imgSrc = opt.images[0] || "";
           return `
-            <div class="opt-card ${cls}" onclick="selectOption(${origNum})" role="button" tabindex="0">
+            <div class="opt-card ${cls}" ${isStudy ? "" : `onclick="selectOption(${origNum})"`} role="${isStudy ? "group" : "button"}" tabindex="${isStudy ? "-1" : "0"}">
               <span class="opt-num">${displayNum}</span>
               ${imgSrc ? `<button class="zoom-icon" type="button" title="Увеличить" onclick="openLightbox('${imgSrc}', event)">🔍</button>` : ""}
               ${opt.images.map(s => `<img src="${s}" alt="Вариант ${displayNum}" />`).join("")}
@@ -1170,7 +1261,7 @@
           `;
         } else {
           return `
-            <button class="opt-btn ${cls}" type="button" ${ans ? "disabled" : ""} onclick="selectOption(${origNum})">
+            <button class="opt-btn ${cls}" type="button" ${showSolution ? "disabled" : ""} onclick="selectOption(${origNum})">
               <span class="opt-num">${displayNum}</span>
               <span>${escapeHtml(opt.text)}</span>
             </button>
@@ -1178,11 +1269,7 @@
         }
       }).join("");
 
-      const feedbackHtml = ans ? (() => {
-        const isLast = answeredCount === session.ids.length;
-        const okText = ans.correct
-          ? (session.mode === "mistakes" ? "Верно! Вопрос убран из «Ошибок»" : "Верно!")
-          : "Неверно";
+      const feedbackHtml = showSolution ? (() => {
         const mappedExp = remapExplanation(q.explanation, order);
         const multiNote = q.multi
           ? `<div class="note-box">В этом вопросе по печатному ключу подходят два варианта (оба подсвечены зелёным).</div>`
@@ -1190,6 +1277,29 @@
         const extraNote = q.conflictNote
           ? `<div class="note-box">${escapeHtml(q.conflictNote)}</div>`
           : "";
+        if (isStudy) {
+          const isFirst = session.index === 0;
+          const isLast = session.index === session.ids.length - 1;
+          return `
+            <div class="study-nav-row">
+              <button class="prev-bar" type="button" ${isFirst ? "disabled" : ""} onclick="jumpTo(${session.index - 1})">‹ Назад</button>
+              <button class="next-bar" style="background:#14938b;" type="button" onclick="${isLast ? "goHome()" : `jumpTo(${session.index + 1})`}">
+                <span>${isLast ? "В меню" : "Далее"}</span>
+                <span>›</span>
+              </button>
+            </div>
+            <div class="explain-box is-ok">
+              <div class="explain-title">Правильный ответ и пояснение</div>
+              <div>${mappedExp || "Пояснение отсутствует."}</div>
+              ${multiNote}
+              ${extraNote}
+            </div>
+          `;
+        }
+        const isLast = answeredCount === session.ids.length;
+        const okText = ans.correct
+          ? (session.mode === "mistakes" ? "Верно! Вопрос убран из «Ошибок»" : "Верно!")
+          : "Неверно";
         return `
           <button class="next-bar" type="button" onclick="goNext()">
             <span>${isLast ? "Показать результат" : "Далее"}</span>
@@ -1204,19 +1314,31 @@
         `;
       })() : "";
 
+      const scopeBarHtml = isStudy ? `
+        <div class="study-scope-row">
+          <button class="scope-pill ${session.studyScope === "all" ? "active" : ""}" type="button" onclick="startStudy('all')">Все 148</button>
+          ${DATA.variants.map(v => `<button class="scope-pill ${session.studyScope === v.id ? "active" : ""}" type="button" onclick="startStudy('${v.id}')">${v.short}</button>`).join("")}
+        </div>
+      ` : "";
+
       const stripHtml = session.ids.map((id, i) => {
         const a = session.answers[i];
         let c = "num-cell";
         if (i === session.index) c += " current";
-        if (a) c += a.correct ? " ok" : " bad";
+        if (isStudy) {
+          if (session.viewed && session.viewed[i]) c += " viewed";
+        } else if (a) {
+          c += a.correct ? " ok" : " bad";
+        }
         return `<button class="${c}" type="button" onclick="jumpTo(${i})">${i + 1}</button>`;
       }).join("");
 
       return `
         <div class="quiz-card">
+          ${scopeBarHtml}
           <div class="quiz-meta">
             <div class="chips">
-              <span class="chip">${escapeHtml(session.shortTitle)} · В${session.index + 1}/${session.ids.length}</span>
+              <span class="chip" style="${isStudy ? "background:#14938b;" : ""}">${escapeHtml(session.shortTitle)} · В${session.index + 1}/${session.ids.length}</span>
               <span class="chip dark">${answeredCount}/${session.ids.length}</span>
             </div>
             <div style="display:flex;gap:6px;align-items:center;">
@@ -1240,7 +1362,7 @@
           <div class="num-strip">${stripHtml}</div>
         </div>
 
-        <div class="hint-keys">Клавиши на ПК: <b>1–4</b> — ответ, <b>Enter / →</b> — далее, <b>Esc</b> — закрыть увеличение. Нажми на чертёж или 🔍, чтобы увеличить.</div>
+        <div class="hint-keys">${isStudy ? "Клавиши на ПК: <b>← / → / Enter</b> — листать, <b>Esc</b> — закрыть увеличение." : "Клавиши на ПК: <b>1–4</b> — ответ, <b>Enter / →</b> — далее, <b>Esc</b> — закрыть увеличение."} Нажми на чертёж или 🔍, чтобы увеличить.</div>
       `;
     }
 
@@ -1302,13 +1424,17 @@
       }
       if (view !== "quiz" || !session) return;
       if (["1", "2", "3", "4"].includes(ev.key)) {
+        if (session.mode === "study") return;
         const idx = parseInt(ev.key, 10) - 1;
         if (!session.answers[session.index] && session.currentOrder && session.currentOrder[idx] != null) {
           ev.preventDefault();
           selectOption(session.currentOrder[idx]);
         }
       } else if (ev.key === "Enter" || ev.key === "ArrowRight") {
-        if (session.answers[session.index]) {
+        if (session.mode === "study") {
+          ev.preventDefault();
+          if (session.index + 1 < session.ids.length) jumpTo(session.index + 1);
+        } else if (session.answers[session.index]) {
           ev.preventDefault();
           goNext();
         }
