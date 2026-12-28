@@ -618,16 +618,6 @@
     .explain-box.is-ok .explain-title { color: var(--green-dark); }
     .explain-box.is-bad .explain-title { color: var(--red-dark); }
 
-    .note-box {
-      margin-top: 8px;
-      padding: 8px 10px;
-      background: #fff8e6;
-      border: 1px solid #eed28a;
-      border-radius: 6px;
-      font-size: 13px;
-      color: #6f4e00;
-    }
-
     /* Bottom PDD number strip */
     .num-strip-card {
       margin-top: 12px;
@@ -1271,12 +1261,6 @@
 
       const feedbackHtml = showSolution ? (() => {
         const mappedExp = remapExplanation(q.explanation, order);
-        const multiNote = q.multi
-          ? `<div class="note-box">В этом вопросе по печатному ключу подходят два варианта (оба подсвечены зелёным).</div>`
-          : "";
-        const extraNote = q.conflictNote
-          ? `<div class="note-box">${escapeHtml(q.conflictNote)}</div>`
-          : "";
         if (isStudy) {
           const isFirst = session.index === 0;
           const isLast = session.index === session.ids.length - 1;
@@ -1291,8 +1275,6 @@
             <div class="explain-box is-ok">
               <div class="explain-title">Правильный ответ и пояснение</div>
               <div>${mappedExp || "Пояснение отсутствует."}</div>
-              ${multiNote}
-              ${extraNote}
             </div>
           `;
         }
@@ -1308,8 +1290,6 @@
           <div class="explain-box ${ans.correct ? "is-ok" : "is-bad"}">
             <div class="explain-title">${okText}</div>
             <div>${mappedExp || "Пояснение отсутствует."}</div>
-            ${multiNote}
-            ${extraNote}
           </div>
         `;
       })() : "";
